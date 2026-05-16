@@ -6,24 +6,52 @@
 <div class="max-w-4xl mx-auto">
     <!-- Profile Header -->
     <div class="bg-white rounded-lg shadow overflow-hidden mb-6">
-        <div class="bg-indigo-600 h-32"></div>
+        @if($user->cover_photo_path)
+            <img src="{{ $user->cover_photo_url }}" alt="Cover Photo" class="w-full h-32 object-cover">
+        @else
+            <div class="bg-emerald-500 h-32"></div>
+        @endif
         <div class="px-6 pb-6">
             <div class="relative flex justify-between items-end -mt-12 mb-4">
                 <div class="w-24 h-24 bg-white rounded-full p-1 shadow-lg">
-                    <div class="w-full h-full bg-gray-200 rounded-full flex items-center justify-center text-2xl font-bold text-gray-500">
-                        {{ substr($user->name, 0, 1) }}
-                    </div>
+                    <img src="{{ $user->profile_photo_url }}" alt="{{ $user->name }}" class="w-full h-full rounded-full object-cover">
                 </div>
                 
-                @if(auth()->id() !== $user->id)
+                @if(auth()->id() !== $user->id && auth()->user()->role !== 'admin' && $user->role !== 'admin')
                     <div>
-                        <!-- Logic for Add Friend / Pending / Friends button would go here -->
-                        <form action="{{ route('friends.add', $user) }}" method="POST">
-                            @csrf
-                            <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded shadow hover:bg-indigo-700 font-medium text-sm">
-                                Add Friend
+                        @if($isFriend)
+                            <button class="bg-emerald-600 text-white px-4 py-2 rounded shadow font-medium text-sm cursor-default">
+                                Friends
                             </button>
-                        </form>
+                        @elseif($friendRequestSent)
+                            <button class="bg-gray-400 text-white px-4 py-2 rounded shadow font-medium text-sm cursor-default">
+                                Request Sent
+                            </button>
+                        @elseif($friendRequestReceived)
+                            <div class="flex space-x-2">
+                                <form action="{{ route('friends.accept', $friendship->id) }}" method="POST">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="bg-emerald-600 text-white px-4 py-2 rounded shadow hover:bg-emerald-700 font-medium text-sm">
+                                        Accept
+                                    </button>
+                                </form>
+                                <form action="{{ route('friends.reject', $friendship->id) }}" method="POST">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="bg-red-500 text-white px-4 py-2 rounded shadow hover:bg-red-600 font-medium text-sm">
+                                        Reject
+                                    </button>
+                                </form>
+                            </div>
+                        @else
+                            <form action="{{ route('friends.add', $user) }}" method="POST">
+                                @csrf
+                                <button type="submit" class="bg-emerald-600 text-white px-4 py-2 rounded shadow hover:bg-emerald-700 font-medium text-sm">
+                                    Add Friend
+                                </button>
+                            </form>
+                        @endif
                     </div>
                 @else
                    <a href="{{ route('profile.edit') }}" class="bg-gray-100 text-gray-700 px-4 py-2 rounded shadow hover:bg-gray-200 font-medium text-sm">
@@ -56,13 +84,13 @@
             @foreach($posts as $post)
             <div class="bg-white rounded-lg shadow p-6">
                 <div class="flex justify-between items-start">
-                     <span class="px-2 py-0.5 rounded-full text-xs font-semibold {{ $post->type == 'Problem' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800' }}">
+                     <span class="px-2 py-0.5 rounded-full text-xs font-semibold {{ $post->type == 'Problem' ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800' }}">
                         {{ $post->type }}
                      </span>
                      <span class="text-xs text-gray-400">{{ $post->created_at->diffForHumans() }}</span>
                 </div>
                 <a href="{{ route('community.show', $post) }}" class="block mt-2">
-                    <h3 class="text-lg font-bold text-gray-900 hover:text-indigo-600">{{ $post->title }}</h3>
+                    <h3 class="text-lg font-bold text-gray-900 hover:text-emerald-600">{{ $post->title }}</h3>
                     <p class="mt-1 text-sm text-gray-600 line-clamp-2">{{ $post->body }}</p>
                 </a>
                 <div class="mt-3 text-xs text-gray-500 flex items-center space-x-4">

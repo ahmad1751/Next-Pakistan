@@ -23,7 +23,7 @@
                             <h3 class="text-lg font-bold text-gray-900 mb-1">{{ $ad->title }}</h3>
                             <p class="text-sm text-gray-600 mb-4 line-clamp-3">{{ $ad->description }}</p>
                             
-                            <a href="{{ $ad->link }}" target="_blank" class="block text-center bg-gray-800 text-white py-2 rounded hover:bg-gray-700 transition">
+                            <a href="{{ route('ads.show', $ad) }}" class="block text-center bg-gray-800 text-white py-2 rounded hover:bg-gray-700 transition">
                                 View Details
                             </a>
                         </div>

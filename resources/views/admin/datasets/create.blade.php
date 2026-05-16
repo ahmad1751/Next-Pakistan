@@ -41,13 +41,16 @@
                     <div class="flex text-sm text-gray-600">
                         <label for="file-upload" class="relative cursor-pointer bg-white rounded-md font-medium text-indigo-600 hover:text-indigo-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-indigo-500">
                             <span>Upload a file</span>
-                            <input id="file-upload" name="file" type="file" class="sr-only">
+                            <input id="file-upload" name="dataset_file" type="file" class="sr-only">
                         </label>
                         <p class="pl-1">or drag and drop</p>
                     </div>
                     <p class="text-xs text-gray-500">Up to 50MB</p>
                 </div>
             </div>
+            @error('dataset_file')
+                <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+            @enderror
             <p class="text-xs text-gray-500 mt-2">Note: File upload functionality mocked.</p>
         </div>
 

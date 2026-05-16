@@ -34,7 +34,14 @@
                                 </div>
                                 <a href="{{ route('profile.show', $friend) }}" class="font-medium hover:text-indigo-600">{{ $friend->name }}</a>
                             </div>
-                            <span class="text-xs text-gray-400">Friend</span>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-xs text-gray-400">Friend</span>
+                                <form action="{{ route('friends.destroy', $friend) }}" method="POST" onsubmit="return confirm('Are you sure you want to remove this friend?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-red-600 hover:text-red-800 text-xs font-semibold px-2 py-1 bg-red-50 rounded border border-red-200">Remove</button>
+                                </form>
+                            </div>
                         </li>
                     @endforeach
                 </ul>
@@ -76,6 +83,35 @@
                 </ul>
             @endif
         </div>
+    </div>
+
+    <!-- Sent Requests -->
+    <div class="mt-6 bg-white rounded-lg shadow p-6">
+        <h3 class="text-lg font-semibold mb-4 border-b pb-2">Sent Friend Requests ({{ $sentRequests->count() }})</h3>
+        @if($sentRequests->isEmpty())
+            <p class="text-gray-500">No pending sent requests.</p>
+        @else
+            <ul class="space-y-4">
+                @foreach($sentRequests as $request)
+                    <li class="flex items-center justify-between bg-gray-50 p-3 rounded">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 font-bold">
+                                {{ substr($request->receiver->name, 0, 1) }}
+                            </div>
+                            <div>
+                                <a href="{{ route('profile.show', $request->receiver) }}" class="font-medium text-sm hover:text-indigo-600">{{ $request->receiver->name }}</a>
+                                <div class="text-xs text-gray-500">Sent {{ $request->created_at->diffForHumans() }}</div>
+                            </div>
+                        </div>
+                        <form action="{{ route('friends.destroy', $request->receiver) }}" method="POST" onsubmit="return confirm('Cancel this friend request?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="text-gray-500 hover:text-red-600 text-xs font-semibold px-2 py-1 bg-white rounded border border-gray-200">Cancel Request</button>
+                        </form>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
     </div>
 </div>
 @endsection

@@ -3,6 +3,12 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use App\Models\Post;
+use App\Models\Comment;
+use App\Models\Like;
+use App\Observers\PostObserver;
+use App\Observers\CommentObserver;
+use App\Observers\LikeObserver;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +25,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Post::observe(PostObserver::class);
+        Comment::observe(CommentObserver::class);
+        Like::observe(LikeObserver::class);
     }
 }

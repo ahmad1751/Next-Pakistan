@@ -14,4 +14,9 @@ class Dataset extends Model
         'category',
         'status',
     ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 }

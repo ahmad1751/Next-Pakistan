@@ -28,8 +28,8 @@
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                                 {{ $dataset->category }}
                             </span>
-                            @if(Auth::check() && Auth::user()->role === 'admin')
-                                <form action="{{ route('admin.datasets.destroy', $dataset) }}" method="POST" onsubmit="return confirm('Delete this dataset?');">
+                            @if(Auth::check() && (Auth::user()->role === 'admin' || Auth::id() === $dataset->user_id))
+                                <form action="{{ route('datasets.destroy', $dataset) }}" method="POST" onsubmit="return confirm('Delete this dataset?');">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="text-xs text-red-500 hover:text-red-700">Delete</button>
@@ -41,7 +41,7 @@
                         
                         <div class="mt-4 flex justify-between items-center">
                             <span class="text-xs text-gray-400">By {{ $dataset->user->name }}</span>
-                            <a href="#" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">Download</a>
+                            <a href="{{ route('datasets.download', $dataset) }}" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">Download</a>
                         </div>
                     </div>
                 @endforeach

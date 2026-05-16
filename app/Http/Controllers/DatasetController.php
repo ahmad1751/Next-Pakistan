@@ -31,15 +31,18 @@ class DatasetController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource (Admin only).
+     * Show the form for creating a new resource (Admin or Organization).
      */
     public function create()
     {
+        if (Auth::user()->role === 'organization') {
+            return view('organization.datasets.create');
+        }
         return view('admin.datasets.create');
     }
 
     /**
-     * Store a newly created resource in storage (Admin only).
+     * Store a newly created resource in storage (Admin or Organization).
      */
     public function store(Request $request)
     {
@@ -47,19 +50,27 @@ class DatasetController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'category' => 'required|string',
-            // 'file' => 'required|file', // Mocking file upload for now
+            'dataset_file' => 'required|file|mimes:csv,txt,xlx,xls,pdf,zip,json|max:20480',
         ]);
 
-        // Mock file path
-        $filePath = '/storage/datasets/mock-data.csv';
+        $filePath = null;
+        if ($request->hasFile('dataset_file')) {
+            $file = $request->file('dataset_file');
+            $fileName = time() . '_' . $file->getClientOriginalName();
+            $filePath = $file->storeAs('datasets', $fileName, 'public');
+        }
 
         Dataset::create([
             'user_id' => Auth::id(),
             'title' => $request->title,
             'description' => $request->description,
             'category' => $request->category,
-            'file_path' => $filePath,
+            'file_path' => '/storage/' . $filePath,
         ]);
+
+        if (Auth::user()->role === 'organization') {
+            return redirect()->route('organization.dashboard')->with('status', 'Dataset uploaded successfully.');
+        }
 
         return redirect()->route('datasets.index')->with('status', 'Dataset uploaded successfully.');
     }
@@ -73,15 +84,36 @@ class DatasetController extends Controller
     }
 
     /**
+     * Download the specified resource.
+     */
+    public function download(Dataset $dataset)
+    {
+        // Remove '/storage/' prefix to get relative path for Storage facade
+        $relativePath = str_replace('/storage/', '', $dataset->file_path);
+        
+        if (Storage::disk('public')->exists($relativePath)) {
+            return Storage::disk('public')->download($relativePath);
+        }
+        
+        return back()->with('error', 'File not found.');
+    }
+
+    /**
      * Remove the specified resource from storage (Admin only).
      */
     public function destroy(Dataset $dataset)
     {
-        if (Auth::user()->role !== 'admin') {
+        // Allow Admin OR the Dataset Owner to delete
+        if (Auth::user()->role !== 'admin' && Auth::id() !== $dataset->user_id) {
             abort(403);
         }
 
-        // Storage::delete($dataset->file_path); // Mock
+        // Remove '/storage/' prefix to get relative path
+        $relativePath = str_replace('/storage/', '', $dataset->file_path);
+        if (Storage::disk('public')->exists($relativePath)) {
+            Storage::disk('public')->delete($relativePath);
+        }
+        
         $dataset->delete();
 
         return redirect()->route('datasets.index')->with('status', 'Dataset deleted.');

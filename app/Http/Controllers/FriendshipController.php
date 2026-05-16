@@ -9,23 +9,37 @@ class FriendshipController extends Controller
 
     public function index()
     {
+        if (auth()->user()->role === 'admin') {
+            return redirect()->route('home')->with('error', 'Admins do not have access to the Friends page.');
+        }
+
         $user = auth()->user();
-        $friends = \App\Models\User::whereHas('friendships', function($q) use ($user) {
-             $q->where(function($q2) use ($user) {
-                 $q2->where('sender_id', $user->id)->orWhere('receiver_id', $user->id);
-             })->where('status', 'accepted');
+        $friends = \App\Models\User::where(function($query) use ($user) {
+            $query->whereHas('friendshipsSent', function($q) use ($user) {
+                $q->where('receiver_id', $user->id)->where('status', 'accepted');
+            })
+            ->orWhereHas('friendshipsReceived', function($q) use ($user) {
+                $q->where('sender_id', $user->id)->where('status', 'accepted');
+            });
         })->where('id', '!=', $user->id)->get();
 
-        // Pending requests
+        // Pending requests received
         $requests = $user->friendRequestsReceived()->with('sender')->get();
 
-        return view('friends.index', compact('friends', 'requests'));
+        // Pending requests sent
+        $sentRequests = $user->friendRequestsSent()->with('receiver')->get();
+
+        return view('friends.index', compact('friends', 'requests', 'sentRequests'));
     }
 
     public function sendRequest(\App\Models\User $user)
     {
         if (auth()->id() === $user->id) {
             return back()->with('error', 'You cannot befriend yourself.');
+        }
+
+        if (auth()->user()->role === 'admin' || $user->role === 'admin') {
+            return back()->with('error', 'Admins cannot participate in the friendship system.');
         }
         
         // Check existence
@@ -68,5 +82,17 @@ class FriendshipController extends Controller
         $friendship->delete();
 
         return back()->with('status', 'Friend request rejected.');
+    }
+    public function destroy(\App\Models\User $user)
+    {
+        $friendship = \App\Models\Friendship::where(function($q) use ($user) {
+            $q->where('sender_id', auth()->id())->where('receiver_id', $user->id);
+        })->orWhere(function($q) use ($user) {
+            $q->where('sender_id', $user->id)->where('receiver_id', auth()->id());
+        })->where('status', 'accepted')->firstOrFail();
+
+        $friendship->delete();
+
+        return back()->with('status', 'Friend removed successfully.');
     }
 }

@@ -34,13 +34,20 @@ class PostController extends Controller
             'title' => 'required|string|max:255',
             'body' => 'required|string',
             'type' => 'required|string|in:Discussion,Problem',
+            'image' => 'nullable|image|max:2048', // 2MB Max
         ]);
+
+        $imagePath = null;
+        if ($request->hasFile('image')) {
+            $imagePath = $request->file('image')->store('post-images', 'public');
+        }
 
         Post::create([
             'user_id' => Auth::id(),
             'title' => $request->title,
             'body' => $request->body,
             'type' => $request->type,
+            'image_path' => $imagePath,
         ]);
 
         return redirect()->route('community.index')->with('status', 'Post created successfully.');

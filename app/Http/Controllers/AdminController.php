@@ -27,6 +27,8 @@ class AdminController extends Controller
             'total_datasets' => Dataset::count(),
         ];
 
-        return view('admin.dashboard', compact('stats'));
+        $showGreeting = false;
+
+        return view('admin.dashboard', compact('stats', 'showGreeting'));
     }
 }

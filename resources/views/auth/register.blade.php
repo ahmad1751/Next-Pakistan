@@ -33,6 +33,9 @@
                 <option value="student">Student</option>
                 <option value="teacher">Teacher</option>
                 <option value="organization">Organization</option>
+                @if(isset($adminCount) && $adminCount < 2)
+                    <option value="admin">Admin</option>
+                @endif
             </select>
             @error('role')
                 <p class="text-red-500 text-xs mt-1">{{ $message }}</p>

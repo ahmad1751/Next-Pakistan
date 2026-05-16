@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use App\Models\User;
 use Illuminate\Validation\Rules;
+use Illuminate\Auth\Events\Registered;
 
 class AuthController extends Controller
 {
@@ -31,6 +32,15 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
+            // Block pending organizations from accessing the platform
+            if (Auth::user()->role === 'organization' && Auth::user()->status === 'pending') {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                return redirect()->route('organization.pending')
+                    ->with('pending_email', $request->email);
+            }
+
             return redirect()->intended($this->redirectPath());
         }
 
@@ -44,7 +54,8 @@ class AuthController extends Controller
      */
     public function showRegister()
     {
-        return view('auth.register');
+        $adminCount = \App\Models\User::where('role', 'admin')->count();
+        return view('auth.register', compact('adminCount'));
     }
 
     /**
@@ -56,22 +67,36 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'role' => ['required', 'in:student,teacher,organization'], // Admin creates admins manually usually, but for now we allow self-selection or maybe admin is seeded.
-            // Let's restrict Admin registration to seed only for security, or allow it for dev. 
-            // Instructions said: "User registration (email-based)"
+            'role' => ['required', 'in:student,teacher,organization,admin'],
         ]);
+
+        if ($request->role === 'admin') {
+            if (User::where('role', 'admin')->count() >= 2) {
+                return back()->withErrors(['role' => 'The maximum limit of 2 administrators has already been reached.'])->withInput();
+            }
+        }
+
+        // Organizations require admin approval before accessing the platform
+        $status = ($request->role === 'organization') ? 'pending' : 'active';
 
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'role' => $request->role,
-            'status' => 'active',
+            'status' => $status,
         ]);
+
+        // event(new Registered($user)); // 2FA / email verification disabled
+
+        if ($request->role === 'organization') {
+            // Do NOT log in — redirect to a pending approval notice
+            return redirect()->route('organization.pending');
+        }
 
         Auth::login($user);
 
-        return redirect($this->redirectPath());
+        return redirect()->intended($this->redirectPath());
     }
 
     /**

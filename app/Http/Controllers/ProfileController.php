@@ -9,10 +9,15 @@ use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
-    public function show()
+    public function edit()
     {
         $user = Auth::user();
         return view('profile.edit', compact('user'));
+    }
+
+    public function myProfile()
+    {
+        return redirect()->route('profile.show', Auth::user());
     }
 
     public function search(Request $request)
@@ -32,7 +37,36 @@ class ProfileController extends Controller
     public function publicProfile(\App\Models\User $user)
     {
         $posts = $user->posts()->latest()->get();
-        return view('profile.show', compact('user', 'posts'));
+        
+        $isFriend = false;
+        $friendRequestSent = false;
+        $friendRequestReceived = false;
+        $friendship = null;
+
+        if (Auth::check() && Auth::id() !== $user->id) {
+            $authUserId = Auth::id();
+            
+            // Check for any friendship record between the two users
+            $friendship = \App\Models\Friendship::where(function($q) use ($user, $authUserId) {
+                $q->where('sender_id', $user->id)->where('receiver_id', $authUserId);
+            })->orWhere(function($q) use ($user, $authUserId) {
+                $q->where('sender_id', $authUserId)->where('receiver_id', $user->id);
+            })->first();
+
+            if ($friendship) {
+                if ($friendship->status === 'accepted') {
+                    $isFriend = true;
+                } elseif ($friendship->status === 'pending') {
+                    if ($friendship->sender_id === $authUserId) {
+                        $friendRequestSent = true;
+                    } else {
+                        $friendRequestReceived = true;
+                    }
+                }
+            }
+        }
+
+        return view('profile.show', compact('user', 'posts', 'isFriend', 'friendRequestSent', 'friendRequestReceived', 'friendship'));
     }
 
     public function update(Request $request)
@@ -45,6 +79,8 @@ class ProfileController extends Controller
             'phone' => 'nullable|string|max:20',
             'bio' => 'nullable|string|max:500',
             'password' => 'nullable|string|min:8|confirmed',
+            'profile_photo' => 'nullable|image|max:1024', // 1MB Max
+            'cover_photo' => 'nullable|image|max:2048', // 2MB Max
         ]);
 
         $user->name = $request->name;
@@ -52,12 +88,22 @@ class ProfileController extends Controller
         $user->phone = $request->phone;
         $user->bio = $request->bio;
 
+        if ($request->hasFile('profile_photo')) {
+            $path = $request->file('profile_photo')->store('profile-photos', 'public');
+            $user->profile_photo_path = $path;
+        }
+
+        if ($request->hasFile('cover_photo')) {
+            $path = $request->file('cover_photo')->store('cover-photos', 'public');
+            $user->cover_photo_path = $path;
+        }
+
         if ($request->filled('password')) {
             $user->password = Hash::make($request->password);
         }
 
         $user->save();
 
-        return redirect()->route('dashboard')->with('success', 'Profile updated successfully.');
+        return redirect()->route('profile.me')->with('success', 'Profile updated successfully.');
     }
 }

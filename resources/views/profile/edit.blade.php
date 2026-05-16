@@ -6,10 +6,12 @@
 
 <style>
     :root {
-        --student-primary: #6366f1;
-        --student-secondary: #10b981;
-        --student-bg: #fdfdff;
-        --card-border: #f1f5f9;
+        --student-primary: #10b981;    /* Emerald 500 */
+        --student-hover: #059669;      /* Emerald 600 */
+        --student-bg: #f8fafc;         /* Slate 50 - Very subtle off-white */
+        --card-border: #e2e8f0;        /* Slate 200 */
+        --icon-bg: #ecfdf5;            /* Emerald 50 */
+        --icon-color: #059669;         /* Emerald 600 */
         --text-main: #1e293b;
         --text-muted: #64748b;
     }
@@ -21,7 +23,7 @@
     }
 
     .profile-page-wrapper {
-        background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.05), transparent);
+        background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.05), transparent);
         min-height: 100vh;
         padding: 3rem 1.25rem;
     }
@@ -38,11 +40,12 @@
     }
 
     .profile-header {
-        background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+        background: white; /* Clean white header */
         padding: 3.5rem 2.5rem;
         text-align: center;
-        color: white;
+        color: var(--text-main);
         position: relative;
+        border-bottom: 1px solid var(--card-border);
     }
 
     .profile-avatar-wrapper {
@@ -52,30 +55,33 @@
     }
 
     .profile-avatar {
-        width: 80px;
-        height: 80px;
-        border-radius: 1rem;
-        background: rgba(255, 255, 255, 0.2);
-        backdrop-filter: blur(10px);
+        width: 100px;
+        height: 100px;
+        border-radius: 50%; /* Circle avatar */
+        background: var(--icon-bg);
+        color: var(--icon-color);
         display: flex;
         align-items: center;
         justify-content: center;
-        border: 2px solid rgba(255, 255, 255, 0.3);
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        border: 4px solid white;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        font-size: 2.5rem;
     }
 
     .profile-header h2 {
-        font-weight: 700;
+        font-weight: 800;
         letter-spacing: -0.5px;
         margin-bottom: 0.5rem;
         font-size: 1.75rem;
+        color: var(--text-main);
     }
 
     .role-badge {
         display: inline-block;
-        background: rgba(255, 255, 255, 0.2);
+        background: var(--icon-bg);
+        color: var(--student-primary);
         padding: 0.375rem 1rem;
-        border-radius: 1.25rem;
+        border-radius: 2rem;
         font-size: 0.875rem;
         font-weight: 600;
         text-transform: capitalize;
@@ -92,7 +98,7 @@
         color: var(--text-main);
         margin-bottom: 1.75rem;
         padding-bottom: 0.75rem;
-        border-bottom: 2px solid var(--card-border);
+        border-bottom: 1px solid var(--card-border);
         letter-spacing: -0.5px;
     }
 
@@ -127,7 +133,7 @@
     }
 
     .form-control:focus {
-        border-color: #10b981;
+        border-color: var(--student-primary);
         box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
         outline: none;
         background-color: #ffffff;
@@ -138,7 +144,7 @@
     }
 
     .btn-update {
-        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        background: var(--student-primary);
         color: white;
         border: none;
         border-radius: 0.75rem;
@@ -153,6 +159,7 @@
     }
 
     .btn-update:hover {
+        background: var(--student-hover);
         box-shadow: 0 10px 20px -5px rgba(16, 185, 129, 0.4);
         transform: translateY(-2px);
     }
@@ -214,7 +221,7 @@
             <div class="profile-header">
                 <div class="profile-avatar-wrapper">
                     <div class="profile-avatar">
-                        <i class="bi bi-person-fill" style="font-size: 2.5rem;"></i>
+                        <i class="bi bi-person-fill" style="color: var(--student-primary); font-size: 3.5rem;"></i>
                     </div>
                 </div>
                 <h2>{{ $user->name }}</h2>
@@ -229,11 +236,48 @@
                     </div>
                 @endif
 
-                <form method="POST" action="{{ route('profile.update') }}">
+                <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data">
                     @csrf
                     @method('PATCH')
 
                     <h3 class="section-title">Personal Information</h3>
+
+                    <!-- Profile Photo -->
+                    <div class="form-group mb-4">
+                        <label class="form-label" for="profile_photo">
+                            <i class="bi bi-camera"></i>
+                            Profile Photo
+                        </label>
+                        <div class="flex items-center gap-4">
+                            <div class="w-16 h-16 rounded-full overflow-hidden border border-gray-200">
+                                <img id="profile_photo_preview" src="{{ $user->profile_photo_url }}" alt="{{ $user->name }}" class="w-full h-full object-cover">
+                            </div>
+                            <input type="file" name="profile_photo" id="profile_photo" class="form-control text-sm" onchange="previewImage(this, 'profile_photo_preview')">
+                        </div>
+                        @error('profile_photo')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <!-- Cover Photo -->
+                    <div class="form-group mb-4">
+                        <label class="form-label" for="cover_photo">
+                            <i class="bi bi-image"></i>
+                            Cover Photo
+                        </label>
+                        <div class="mb-2">
+                            <img id="cover_photo_preview" src="{{ $user->cover_photo_url }}" alt="Cover Photo" class="w-full h-32 object-cover rounded-xl border border-gray-200 {{ $user->cover_photo_path ? '' : 'hidden' }}">
+                            @if(!$user->cover_photo_path)
+                                <div id="cover_photo_placeholder" class="w-full h-32 bg-gray-100 rounded-xl border border-dashed border-gray-300 flex items-center justify-center text-gray-400">
+                                    <i class="bi bi-image text-2xl"></i>
+                                </div>
+                            @endif
+                        </div>
+                        <input type="file" name="cover_photo" id="cover_photo" class="form-control text-sm" onchange="previewImage(this, 'cover_photo_preview', 'cover_photo_placeholder')">
+                         @error('cover_photo')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
 
                     <div class="form-group">
                         <label for="name" class="form-label">
@@ -298,4 +342,25 @@
         </div>
     </div>
 </div>
+
+<script>
+    function previewImage(input, previewId, placeholderId = null) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById(previewId);
+                preview.src = e.target.result;
+                preview.classList.remove('hidden');
+                
+                if (placeholderId) {
+                    const placeholder = document.getElementById(placeholderId);
+                    if (placeholder) {
+                        placeholder.classList.add('hidden');
+                    }
+                }
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
 @endsection

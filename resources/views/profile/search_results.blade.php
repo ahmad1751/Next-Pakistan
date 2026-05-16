@@ -16,17 +16,17 @@
                 @foreach($users as $user)
                     <li class="p-4 hover:bg-gray-50 transition flex justify-between items-center">
                         <div class="flex items-center space-x-4">
-                            <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600 font-bold">
+                            <div class="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-600 font-bold">
                                 {{ substr($user->name, 0, 1) }}
                             </div>
                             <div>
-                                <a href="{{ route('profile.show', $user) }}" class="font-medium text-gray-900 hover:text-indigo-600">
+                                <a href="{{ route('profile.show', $user) }}" class="font-medium text-gray-900 hover:text-emerald-600">
                                     {{ $user->name }}
                                 </a>
                                 <p class="text-sm text-gray-500">{{ $user->email }}</p>
                             </div>
                         </div>
-                        <a href="{{ route('profile.show', $user) }}" class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">View Profile</a>
+                        <a href="{{ route('profile.show', $user) }}" class="text-emerald-600 hover:text-emerald-900 text-sm font-medium">View Profile</a>
                     </li>
                 @endforeach
             </ul>

@@ -10,8 +10,27 @@ class UserController extends Controller
 {
     public function index()
     {
-        $users = User::latest()->paginate(10);
-        return view('admin.users.index', compact('users'));
+        $users = User::where('status', '!=', 'pending')->latest()->paginate(10);
+        $pendingOrgs = User::where('role', 'organization')->where('status', 'pending')->latest()->get();
+        return view('admin.users.index', compact('users', 'pendingOrgs'));
+    }
+
+    public function approve(User $user)
+    {
+        if ($user->role !== 'organization') {
+            return back()->with('error', 'Only organizations can be approved.');
+        }
+        $user->update(['status' => 'active']);
+        return back()->with('success', "Organization '{$user->name}' has been approved and can now access the platform.");
+    }
+
+    public function reject(User $user)
+    {
+        if ($user->role !== 'organization') {
+            return back()->with('error', 'Only organizations can be rejected.');
+        }
+        $user->delete();
+        return back()->with('success', 'Organization registration has been rejected and removed.');
     }
 
     public function destroy(User $user)
@@ -26,3 +45,4 @@ class UserController extends Controller
         return back()->with('success', 'User deleted successfully.');
     }
 }
+

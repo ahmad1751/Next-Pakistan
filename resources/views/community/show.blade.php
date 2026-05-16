@@ -4,6 +4,12 @@
 
 @section('content')
 <div class="max-w-3xl mx-auto">
+    @if(session('status'))
+        <div class="mb-4 p-4 bg-green-50 text-green-700 border border-green-200 rounded-lg">
+            {{ session('status') }}
+        </div>
+    @endif
+
     <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden mb-6">
         <div class="p-6">
             <div class="flex justify-between items-start mb-4">
@@ -13,6 +19,12 @@
                 </span>
             </div>
             
+            @if($post->image_path)
+                <div class="mb-6">
+                    <img src="{{ $post->image_url }}" alt="{{ $post->title }}" class="w-full rounded-lg shadow-sm">
+                </div>
+            @endif
+
             <div class="prose max-w-none text-gray-800 mb-6">
                 {{ $post->body }}
             </div>
@@ -32,7 +44,7 @@
     </div>
 
     <!-- Comments Section -->
-    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+    <div id="comments" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <h3 class="text-lg font-bold text-gray-900 mb-4">Comments ({{ $post->comments->count() }})</h3>
 
         @if($post->comments->isEmpty())
@@ -64,7 +76,10 @@
             <div class="mb-2">
                 <label for="body" class="sr-only">Add a comment</label>
                 <textarea name="body" id="body" rows="3" required placeholder="Add your comment..."
-                    class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"></textarea>
+                    class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm @error('body') border-red-500 @enderror"></textarea>
+                @error('body')
+                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                @enderror
             </div>
             <div class="text-right">
                 <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded text-sm hover:bg-indigo-700">Post Comment</button>

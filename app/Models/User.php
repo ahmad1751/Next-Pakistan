@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
@@ -21,11 +21,31 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'phone',
         'bio',
         'role',
         'status',
+        'profile_photo_path',
+        'cover_photo_path',
     ];
+
+    protected $appends = [
+        'profile_photo_url',
+        'cover_photo_url',
+    ];
+
+    public function getProfilePhotoUrlAttribute()
+    {
+        return $this->profile_photo_path
+                    ? asset('storage/' . $this->profile_photo_path)
+                    : 'https://ui-avatars.com/api/?name='.urlencode($this->name).'&color=7F9CF5&background=EBF4FF';
+    }
+
+    public function getCoverPhotoUrlAttribute()
+    {
+        return $this->cover_photo_path
+                    ? asset('storage/' . $this->cover_photo_path)
+                    : null; // Or a default cover image URL
+    }
 
     /**
      * The attributes that should be hidden for serialization.
@@ -82,5 +102,14 @@ class User extends Authenticatable
     public function friendRequestsReceived()
     {
         return $this->hasMany(Friendship::class, 'receiver_id')->where('status', 'pending');
+    }
+    public function friendshipsSent()
+    {
+        return $this->hasMany(Friendship::class, 'sender_id');
+    }
+
+    public function friendshipsReceived()
+    {
+        return $this->hasMany(Friendship::class, 'receiver_id');
     }
 }

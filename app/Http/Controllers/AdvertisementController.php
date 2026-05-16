@@ -15,17 +15,44 @@ class AdvertisementController extends Controller
     public function index()
     {
         $user = Auth::user();
-        if ($user->role === 'admin') {
-            $ads = Advertisement::with('user')->get();
-            return view('admin.ads.index', compact('ads'));
-        } elseif ($user->role === 'organization') {
-            $ads = Advertisement::where('user_id', $user->id)->get();
+
+        // Organization Dashboard View
+        if (request()->routeIs('organization.ads.index') && $user->role === 'organization') {
+            $ads = Advertisement::where('user_id', $user->id)->latest()->get();
             return view('organization.ads.index', compact('ads'));
-        } else {
-            // For students/teachers to browse approved ads
-            $ads = Advertisement::where('status', 'approved')->get();
-            return view('ads.index', compact('ads'));
         }
+
+        // Teacher Dashboard View
+        if (request()->routeIs('teacher.ads.index') && $user->role === 'teacher') {
+            $ads = Advertisement::where('user_id', $user->id)->latest()->get();
+            return view('teacher.ads.index', compact('ads'));
+        }
+
+        // Admin Dashboard View
+        if (request()->routeIs('admin.ads.index') && $user->role === 'admin') {
+            $ads = Advertisement::with('user')->latest()->get();
+            return view('admin.ads.index', compact('ads'));
+        }
+
+        // Public Board View (Everyone can see approved ads)
+        $ads = Advertisement::where('status', 'approved')->latest()->get();
+        return view('ads.index', compact('ads'));
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(Advertisement $advertisement)
+    {
+        // Ensure approved status for non-owners/admins
+        if ($advertisement->status !== 'approved') {
+             $user = Auth::user();
+             if (!$user || ($user->id !== $advertisement->user_id && $user->role !== 'admin')) {
+                 abort(404);
+             }
+        }
+        
+        return view('ads.show', compact('advertisement'));
     }
 
     /**
@@ -33,6 +60,9 @@ class AdvertisementController extends Controller
      */
     public function create()
     {
+        if (Auth::user()->role === 'teacher') {
+            return view('teacher.ads.create');
+        }
         return view('organization.ads.create');
     }
 
@@ -59,15 +89,23 @@ class AdvertisementController extends Controller
             $imagePath = 'https://via.placeholder.com/150';
         }
 
-        Advertisement::create([
+        $advertisement = Advertisement::create([
             'user_id' => Auth::id(),
             'title' => $request->title,
             'description' => $request->description,
             'category' => $request->category,
             'link' => $request->link,
             'image_path' => $imagePath,
-            'status' => 'pending',
+            'status' => 'pending', // Default to pending
         ]);
+
+        // Send notification to all users except the creator
+        $users = \App\Models\User::where('id', '!=', Auth::id())->get();
+        \Illuminate\Support\Facades\Notification::send($users, new \App\Notifications\NewAdvertisementNotification($advertisement));
+
+        if (Auth::user()->role === 'teacher') {
+            return redirect()->route('teacher.ads.index')->with('status', 'Advertisement created successfully. Pending approval.');
+        }
 
         return redirect()->route('organization.ads.index')->with('status', 'Advertisement created successfully. Pending approval.');
     }
